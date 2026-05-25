@@ -56,6 +56,12 @@ public class BenchmarkTest01942 extends HttpServlet {
             cmd = org.owasp.benchmark.helpers.Utils.getOSCommandString("echo");
         }
 
+        // Validate bar against a strict allowlist before use in OS command
+        if (!bar.matches("[a-zA-Z0-9]*")) {
+            response.getWriter().println("Invalid input");
+            return;
+        }
+
         String[] argsEnv = {"Foo=bar"};
         Runtime r = Runtime.getRuntime();
 
