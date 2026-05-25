@@ -61,7 +61,6 @@ public class BenchmarkTest01123 extends HttpServlet {
         String bar = new Test().doSomething(request, param);
 
         try {
-            java.security.MessageDigest md = java.security.MessageDigest.getInstance("SHA1", "SUN");
             byte[] input = {(byte) '?'};
             Object inputParam = bar;
             if (inputParam instanceof String) input = ((String) inputParam).getBytes();
@@ -76,9 +75,15 @@ public class BenchmarkTest01123 extends HttpServlet {
                 }
                 input = java.util.Arrays.copyOf(strInput, i);
             }
-            md.update(input);
-
-            byte[] result = md.digest();
+            byte[] salt = new byte[16];
+            new java.security.SecureRandom().nextBytes(salt);
+            javax.crypto.spec.PBEKeySpec spec =
+                    new javax.crypto.spec.PBEKeySpec(
+                            new String(input).toCharArray(), salt, 600000, 256);
+            javax.crypto.SecretKeyFactory skf =
+                    javax.crypto.SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256");
+            byte[] result = skf.generateSecret(spec).getEncoded();
+            spec.clearPassword();
             java.io.File fileTarget =
                     new java.io.File(
                             new java.io.File(org.owasp.benchmark.helpers.Utils.TESTFILES_DIR),
@@ -104,7 +109,7 @@ public class BenchmarkTest01123 extends HttpServlet {
             System.out.println(
                     "Problem executing hash - TestCase java.security.MessageDigest.getInstance(java.lang.String,java.lang.String)");
             throw new ServletException(e);
-        } catch (java.security.NoSuchProviderException e) {
+        } catch (java.security.spec.InvalidKeySpecException e) {
             System.out.println(
                     "Problem executing hash - TestCase java.security.MessageDigest.getInstance(java.lang.String,java.lang.String)");
             throw new ServletException(e);
